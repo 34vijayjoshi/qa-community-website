@@ -31,7 +31,15 @@ It can be hosted for free on GitHub Pages or Netlify as plain static files.
 - **Responsive design** — sticky navbar, mobile menu and mobile bottom
   navigation, smooth transitions, toast notifications, confirmation dialogs,
   empty states
-- **Sample questions and answers** seeded on first visit
+- **200 web development interview questions with detailed answers**
+  (HTML, CSS, JavaScript, React, Node.js, Database, Web Security,
+  APIs & Backend, Deployment & DevOps, Advanced) seeded as
+  "QuoraLite Guide" content — search by topic, tag (e.g. `javascript`)
+  or question number (e.g. `q75`) — plus 8 general sample questions,
+  208 seeded questions in total
+- **Automatic seed migration**: existing visitors keep their profile,
+  posts, likes and bookmarks, and the 200 interview Q&A are merged into
+  their stored data once on next load (tracked by `seedVersion`)
 - **Export / import / reset** your data as JSON from the Profile page
 
 ## Tech Stack
@@ -101,7 +109,11 @@ qa-community-website/
 
 - All data lives under one versioned LocalStorage key
   (`quoralite-data-v1`) in the visitor's browser: profile, questions,
-  answers, likes, bookmarks, reports, recently viewed, and theme.
+  answers, likes, bookmarks, reports, recently viewed, theme, and a
+  `seedVersion` marker used to merge new seed content (such as the 200
+  interview Q&A) into existing data exactly once, without losing
+  anything the user created. Seed items deleted after the merge stay
+  deleted.
 - Data is saved automatically on every change and reloaded on refresh.
 - Data is **specific to that browser on that device**. It is not shared
   with other visitors, does not sync, and disappears if the user clears
@@ -113,8 +125,9 @@ qa-community-website/
   personal information.
 - **Export** (Profile → Export data) downloads a JSON backup.
   **Import** validates the file's shape, strips unknown fields, and —
-  after confirmation — replaces the current data. **Reset** deletes
-  everything locally and restores the sample questions.
+  after confirmation — replaces the current data (an old backup also
+  gains any newer seed content). **Reset** deletes everything locally
+  and restores all 208 seeded questions (8 samples + 200 interview Q&A).
 - Security: user text is always rendered as text through React's built-in
   escaping (no `dangerouslySetInnerHTML` anywhere), inputs have length
   limits, and imported JSON is schema-validated before use.
@@ -158,5 +171,7 @@ No configuration change is needed for the repository name: Vite's
 - Because there is no server, each visitor sees their own local copy of
   the community (starting from the same sample questions). This is a
   frontend demo/personal-use design, not a shared multi-user platform.
-- LocalStorage is limited to roughly 5 MB per site; profile pictures are
-  resized before saving to stay well within that.
+- LocalStorage is limited to roughly 5 MB per site. The full seeded
+  state (208 questions with detailed answers) serialises to roughly
+  0.25 MB, and profile pictures are resized before saving, so there is
+  plenty of headroom.
