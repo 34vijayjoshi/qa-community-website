@@ -6,7 +6,7 @@ import QuestionCard from '../components/QuestionCard.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import { CATEGORIES, LOCAL_AUTHOR_ID } from '../lib/constants.js';
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 10;
 
 export default function HomePage({
   data, search, category, setCategory, clearSearch, actions,

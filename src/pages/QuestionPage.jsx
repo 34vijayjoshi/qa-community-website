@@ -78,7 +78,7 @@ function AnswerCard({
           </div>
         </div>
       ) : (
-        <div className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-stone-800 dark:text-stone-200">
+        <div className="mt-3 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-relaxed text-stone-800 dark:text-stone-200">
           {answer.body}
         </div>
       )}
@@ -198,7 +198,7 @@ export default function QuestionPage({ question, data, actions }) {
         </h1>
 
         {question.description && (
-          <div className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-stone-700 dark:text-stone-300">
+          <div className="mt-3 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-relaxed text-stone-700 dark:text-stone-300">
             {question.description}
           </div>
         )}
