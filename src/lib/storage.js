@@ -1,5 +1,5 @@
 import { CATEGORIES, LIMITS } from './constants.js';
-import { seedData } from './seed.js';
+import { seedData, webSeedData } from './seed.js';
 
 /**
  * LocalStorage data layer.
@@ -9,6 +9,7 @@ import { seedData } from './seed.js';
  * Shape:
  * {
  *   version: 1,
+ *   seedVersion: 2,  // which seed content has been merged into this data
  *   profile: { name, bio, avatar },          // avatar = data URL or ''
  *   questions: [...], answers: [...],
  *   likedQuestions: [id], likedAnswers: [id], bookmarks: [id],
@@ -20,10 +21,15 @@ import { seedData } from './seed.js';
 
 const STORAGE_KEY = 'quoralite-data-v1';
 export const DATA_VERSION = 1;
+// Seed content version. v1 = 8 sample Q&A; v2 adds the 200 web
+// development interview Q&A. Existing visitors' data (no seedVersion,
+// treated as 0/1) gets the new seed content merged in exactly once.
+export const SEED_VERSION = 2;
 
 export function emptyData() {
   return {
     version: DATA_VERSION,
+    seedVersion: SEED_VERSION,
     profile: { name: '', bio: '', avatar: '' },
     questions: [],
     answers: [],
@@ -67,8 +73,8 @@ function cleanQuestion(q) {
   if (typeof q.title !== 'string' || !q.title.trim()) return null;
   return {
     id: q.id.slice(0, 100),
-    title: cleanString(q.title, LIMITS.titleMax),
-    description: cleanString(q.description, LIMITS.descriptionMax),
+    title: cleanString(q.title, LIMITS.storedTitleMax),
+    description: cleanString(q.description, LIMITS.storedDescriptionMax),
     category: CATEGORIES.includes(q.category) ? q.category : 'General Knowledge',
     tags: Array.isArray(q.tags)
       ? q.tags
@@ -90,7 +96,7 @@ function cleanAnswer(a) {
   return {
     id: a.id.slice(0, 100),
     questionId: a.questionId.slice(0, 100),
-    body: cleanString(a.body, LIMITS.answerMax),
+    body: cleanString(a.body, LIMITS.storedAnswerMax),
     authorId: cleanString(a.authorId, 100) || 'unknown',
     authorName: cleanString(a.authorName, LIMITS.nameMax) || 'Anonymous',
     createdAt: cleanDate(a.createdAt),
@@ -120,11 +126,21 @@ export function sanitizeData(raw) {
   if (!isPlainObject(raw)) return null;
   if (!Array.isArray(raw.questions) || !Array.isArray(raw.answers)) return null;
 
-  const questions = raw.questions.map(cleanQuestion).filter(Boolean);
+  const dedupeById = (items) => {
+    const seen = new Set();
+    return items.filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+  };
+  const questions = dedupeById(raw.questions.map(cleanQuestion).filter(Boolean));
   const questionIds = new Set(questions.map((q) => q.id));
-  const answers = raw.answers
-    .map(cleanAnswer)
-    .filter((a) => a && questionIds.has(a.questionId));
+  const answers = dedupeById(
+    raw.answers
+      .map(cleanAnswer)
+      .filter((a) => a && questionIds.has(a.questionId)),
+  );
 
   const profile = isPlainObject(raw.profile) ? raw.profile : {};
   const avatar =
@@ -136,6 +152,12 @@ export function sanitizeData(raw) {
 
   return {
     version: DATA_VERSION,
+    // Preserve the stored seed version (absent in pre-v2 data => 0) so
+    // mergeSeedData knows whether new seed content still needs merging.
+    seedVersion:
+      Number.isFinite(raw.seedVersion) && raw.seedVersion > 0
+        ? Math.floor(raw.seedVersion)
+        : 0,
     profile: {
       name: cleanString(profile.name, LIMITS.nameMax),
       bio: cleanString(profile.bio, LIMITS.bioMax),
@@ -158,6 +180,31 @@ export function sanitizeData(raw) {
   };
 }
 
+/**
+ * Merge newer seed content into existing data exactly once per seed
+ * version. Adds missing web-interview questions/answers by id; never
+ * touches profile, own posts, likes, bookmarks, reports or recently
+ * viewed. Because the merge is gated on seedVersion (not run on every
+ * load), seed items a user later deletes stay deleted.
+ */
+export function mergeSeedData(data) {
+  if (!data || data.seedVersion >= SEED_VERSION) return data;
+  const web = webSeedData();
+  const questionIds = new Set(data.questions.map((q) => q.id));
+  const answerIds = new Set(data.answers.map((a) => a.id));
+  const newQuestions = web.questions.filter((q) => !questionIds.has(q.id));
+  const allQuestionIds = new Set([...questionIds, ...newQuestions.map((q) => q.id)]);
+  const newAnswers = web.answers.filter(
+    (a) => !answerIds.has(a.id) && allQuestionIds.has(a.questionId),
+  );
+  return {
+    ...data,
+    seedVersion: SEED_VERSION,
+    questions: [...data.questions, ...newQuestions],
+    answers: [...data.answers, ...newAnswers],
+  };
+}
+
 // ---------- load / save ----------
 
 /** Load data; seed sample questions on first visit; fall back safely on corruption. */
@@ -171,7 +218,9 @@ export function loadData() {
     }
     const parsed = sanitizeData(JSON.parse(raw));
     if (!parsed) throw new Error('Stored data has an unexpected shape.');
-    return parsed;
+    const merged = mergeSeedData(parsed);
+    if (merged !== parsed) saveData(merged);
+    return merged;
   } catch (err) {
     console.warn('Could not load saved data, restoring samples:', err);
     const data = seededData();
@@ -225,7 +274,8 @@ export function parseImportedData(text) {
       'That JSON does not look like QuoraLite data (missing questions/answers).',
     );
   }
-  return clean;
+  // An old backup (pre-200-questions) gains the new seed content too.
+  return mergeSeedData(clean);
 }
 
 export function resetData() {

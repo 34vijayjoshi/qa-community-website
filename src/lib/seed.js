@@ -1,7 +1,50 @@
 // Sample data shown to first-time visitors. Seeded once, then everything
 // lives in LocalStorage and belongs to the user (they can edit/delete/reset).
+import { WEB_QUESTIONS } from './webQuestions.js';
+
 const daysAgo = (days, hours = 0) =>
   new Date(Date.now() - days * 86400000 - hours * 3600000).toISOString();
+
+const pad3 = (n) => String(n).padStart(3, '0');
+
+/**
+ * The 200 web development interview questions, each with its detailed
+ * answer. Stable ids (q-web-001 / a-web-001 …) so the storage migration
+ * can merge them into existing visitors' data exactly once, by id.
+ */
+export function webSeedData() {
+  const questions = [];
+  const answers = [];
+  for (const [num, title, category, sectionTag, sectionName, answerText] of WEB_QUESTIONS) {
+    // Stagger dates so the feed order is stable-ish (Q1 newest) and the
+    // 200 interleave with the 8 samples instead of all sharing one time.
+    const askedAt = new Date(Date.now() - num * 36 * 60000);
+    const answeredAt = new Date(askedAt.getTime() + 18 * 60000);
+    questions.push({
+      id: `q-web-${pad3(num)}`,
+      title,
+      description:
+        `Web Development Interview Question ${num} of 200 · ${sectionName} section. ` +
+        'Read the detailed answer below, or add your own answer.',
+      category,
+      tags: [sectionTag, 'interview', 'web-development', `q${num}`],
+      authorId: 'quoralite-guide',
+      authorName: 'QuoraLite Guide',
+      createdAt: askedAt.toISOString(),
+      likes: 0,
+    });
+    answers.push({
+      id: `a-web-${pad3(num)}`,
+      questionId: `q-web-${pad3(num)}`,
+      body: answerText,
+      authorId: 'quoralite-guide',
+      authorName: 'QuoraLite Guide',
+      createdAt: answeredAt.toISOString(),
+      likes: 0,
+    });
+  }
+  return { questions, answers };
+}
 
 export function seedData() {
   const questions = [
@@ -178,5 +221,9 @@ export function seedData() {
     },
   ];
 
-  return { questions, answers };
+  const web = webSeedData();
+  return {
+    questions: [...questions, ...web.questions],
+    answers: [...answers, ...web.answers],
+  };
 }
