@@ -7,74 +7,79 @@ html {
 }
 
 body {
-  @apply bg-stone-100 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100;
+  @apply bg-stone-100 text-stone-900 antialiased dark:bg-ink-950 dark:text-stone-100;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
+  text-rendering: optimizeLegibility;
 }
 
-/* Smooth theme + card transitions */
-* {
-  transition-property: background-color, border-color;
-  transition-duration: 150ms;
+::selection {
+  background: #fecaca;
+}
+
+/* Visible keyboard focus everywhere */
+:focus-visible {
+  outline: 2px solid #b92b27;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Skip-to-content link: hidden until focused */
+.skip-link {
+  @apply absolute left-3 top-3 z-[80] -translate-y-24 rounded-full bg-brand-500 px-4 py-2 text-sm font-semibold text-white shadow-lg transition-transform;
+}
+.skip-link:focus {
+  transform: translateY(0);
 }
 
 @keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
-
-.animate-fade-up {
-  animation: fade-up 0.35s ease both;
-}
+.animate-fade-up { animation: fade-up 0.35s ease both; }
 
 @keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
-
-.animate-toast-in {
-  animation: toast-in 0.25s ease both;
-}
+.animate-toast-in { animation: toast-in 0.25s ease both; }
 
 @keyframes modal-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
+.animate-modal-in { animation: modal-in 0.2s ease both; }
 
-.animate-modal-in {
-  animation: modal-in 0.2s ease both;
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.96) translateY(-4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.animate-pop-in { animation: pop-in 0.18s ease both; transform-origin: top right; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @layer components {
   .card {
-    @apply rounded-xl border border-stone-200 bg-white shadow-sm dark:border-stone-800 dark:bg-stone-900;
+    @apply rounded-2xl border border-stone-200/90 bg-white shadow-card dark:border-stone-800 dark:bg-ink-900;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-stone-950;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-ink-950;
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-white;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-white;
+  }
+  .btn-outline {
+    @apply btn-ghost border border-stone-300 bg-white dark:border-stone-700 dark:bg-transparent;
   }
   .input {
-    @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder-stone-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100 dark:placeholder-stone-500 dark:focus:ring-brand-500/20;
+    @apply w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder-stone-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100 dark:placeholder-stone-500 dark:focus:ring-brand-500/20;
   }
   .label {
     @apply mb-1 block text-sm font-semibold text-stone-700 dark:text-stone-200;
@@ -83,6 +88,63 @@ body {
     @apply mt-1 text-sm text-red-600 dark:text-red-400;
   }
   .chip {
-    @apply inline-flex items-center rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-600 dark:bg-stone-800 dark:text-stone-300;
+    @apply inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-600 dark:bg-stone-800 dark:text-stone-300;
   }
+  .hero-gradient {
+    background:
+      radial-gradient(60rem 24rem at 15% -10%, rgba(185, 43, 39, 0.16), transparent 60%),
+      radial-gradient(50rem 20rem at 90% -20%, rgba(245, 158, 11, 0.14), transparent 60%),
+      linear-gradient(135deg, #fff7f7 0%, #ffffff 55%, #fffbeb 100%);
+  }
+  .dark .hero-gradient {
+    background:
+      radial-gradient(60rem 24rem at 15% -10%, rgba(185, 43, 39, 0.28), transparent 60%),
+      radial-gradient(50rem 20rem at 90% -20%, rgba(245, 158, 11, 0.16), transparent 60%),
+      linear-gradient(135deg, #1d1214 0%, #17171d 55%, #1a1710 100%);
+  }
+}
+
+/* ---- Rich text (rendered post bodies + editor surface) ---- */
+.rich-text {
+  @apply text-[15px] leading-relaxed text-stone-800 dark:text-stone-200;
+  overflow-wrap: anywhere;
+}
+.rich-text p { margin: 0 0 0.75em; }
+.rich-text p:last-child { margin-bottom: 0; }
+.rich-text h2 { @apply mb-2 mt-4 font-serif text-xl font-bold text-stone-900 dark:text-white; }
+.rich-text h3 { @apply mb-2 mt-4 font-serif text-lg font-bold text-stone-900 dark:text-white; }
+.rich-text h4 { @apply mb-1.5 mt-3 text-base font-bold text-stone-900 dark:text-white; }
+.rich-text ul { @apply mb-3 list-disc space-y-1 pl-6; }
+.rich-text ol { @apply mb-3 list-decimal space-y-1 pl-6; }
+.rich-text blockquote {
+  @apply mb-3 border-l-4 border-brand-200 pl-4 italic text-stone-600 dark:border-brand-500/40 dark:text-stone-300;
+}
+.rich-text code {
+  @apply rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[13px] text-brand-700 dark:bg-stone-800 dark:text-brand-200;
+}
+.rich-text pre {
+  @apply mb-3 overflow-x-auto rounded-xl bg-ink-900 p-4 text-[13px] leading-relaxed text-stone-100 dark:bg-black/60;
+}
+.rich-text pre code { @apply bg-transparent p-0 text-stone-100; }
+.rich-text a { @apply font-medium text-brand-600 underline decoration-brand-200 underline-offset-2 hover:decoration-brand-500 dark:text-brand-200; }
+.rich-text table {
+  @apply mb-3 block w-full overflow-x-auto border-collapse text-sm;
+}
+.rich-text th, .rich-text td {
+  @apply border border-stone-200 px-3 py-2 text-left align-top dark:border-stone-700;
+}
+.rich-text th { @apply bg-stone-50 font-semibold dark:bg-stone-800; }
+.rich-text strong { @apply font-semibold text-stone-900 dark:text-white; }
+
+.rich-editor-surface {
+  @apply min-h-[7rem] w-full rounded-b-xl border border-stone-300 bg-white px-3.5 py-3 dark:border-stone-700 dark:bg-stone-800;
+}
+.rich-editor-surface:focus { outline: none; }
+.rich-editor-surface:empty::before {
+  content: attr(data-placeholder);
+  @apply pointer-events-none text-stone-400 dark:text-stone-500;
+}
+.editor-shell:focus-within {
+  @apply ring-2 ring-brand-100 dark:ring-brand-500/20;
+  border-radius: 0.75rem;
 }
