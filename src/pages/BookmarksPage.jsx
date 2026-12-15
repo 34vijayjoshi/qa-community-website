@@ -2,16 +2,15 @@ import { BookmarkX } from 'lucide-react';
 import QuestionCard from '../components/QuestionCard.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import { LOCAL_AUTHOR_ID } from '../lib/constants.js';
+import { answerCountsByQuestion } from '../lib/search.js';
+import { authorReputation } from '../lib/reputation.js';
 
-export default function BookmarksPage({ data, actions, onSelectCategory }) {
+export default function BookmarksPage({ data, actions }) {
   const bookmarked = data.bookmarks
     .map((id) => data.questions.find((q) => q.id === id))
     .filter(Boolean);
-
-  const answerCounts = {};
-  data.answers.forEach((a) => {
-    answerCounts[a.questionId] = (answerCounts[a.questionId] || 0) + 1;
-  });
+  const answerCounts = answerCountsByQuestion(data.answers);
+  const followedAuthorIds = new Set(data.follows.authors.map((a) => a.id));
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -42,7 +41,11 @@ export default function BookmarksPage({ data, actions, onSelectCategory }) {
                 bookmarked
                 isOwn={question.authorId === LOCAL_AUTHOR_ID}
                 profile={data.profile}
-                onSelectCategory={onSelectCategory}
+                authorPoints={authorReputation(data, question.authorId).points}
+                followingAuthor={followedAuthorIds.has(question.authorId)}
+                onToggleFollowAuthor={actions.toggleFollowAuthor}
+                onSelectCategory={actions.selectCategoryAndGoHome}
+                onSelectTag={actions.selectTagAndGoHome}
                 {...actions}
               />
             ))}
