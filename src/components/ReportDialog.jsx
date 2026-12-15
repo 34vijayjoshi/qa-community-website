@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Flag } from 'lucide-react';
 import { LIMITS } from '../lib/constants.js';
 
@@ -19,13 +19,23 @@ export default function ReportDialog({ target, onClose, onSubmit }) {
   const [details, setDetails] = useState('');
   const [error, setError] = useState('');
 
+  const selectRef = useRef(null);
   useEffect(() => {
     if (target) {
       setReason(REASONS[0]);
       setDetails('');
       setError('');
+      const previouslyFocused = document.activeElement;
+      selectRef.current?.focus();
+      const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+      document.addEventListener('keydown', onKey);
+      return () => {
+        document.removeEventListener('keydown', onKey);
+        previouslyFocused?.focus?.();
+      };
     }
-  }, [target]);
+    return undefined;
+  }, [target, onClose]);
 
   if (!target) return null;
 
@@ -64,6 +74,7 @@ export default function ReportDialog({ target, onClose, onSubmit }) {
 
         <label className="label mt-4" htmlFor="report-reason">Reason</label>
         <select
+          ref={selectRef}
           id="report-reason"
           className="input"
           value={reason}

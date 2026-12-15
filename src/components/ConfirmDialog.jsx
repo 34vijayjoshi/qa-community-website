@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AlertTriangle } from 'lucide-react';
 
 /**
@@ -6,13 +6,31 @@ import { AlertTriangle } from 'lucide-react';
  * `dialog` = { title, message, confirmLabel, danger, onConfirm } or null.
  */
 export default function ConfirmDialog({ dialog, onClose }) {
+  const cancelRef = useRef(null);
+  const panelRef = useRef(null);
   useEffect(() => {
     if (!dialog) return undefined;
+    const previouslyFocused = document.activeElement;
+    cancelRef.current?.focus();
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
+      if (e.key === 'Tab' && panelRef.current) {
+        const focusables = panelRef.current.querySelectorAll('button');
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault(); first.focus();
+        }
+      }
     };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      previouslyFocused?.focus?.();
+    };
   }, [dialog, onClose]);
 
   if (!dialog) return null;
@@ -26,6 +44,7 @@ export default function ConfirmDialog({ dialog, onClose }) {
       onClick={onClose}
     >
       <div
+        ref={panelRef}
         className="animate-modal-in w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-stone-900"
         onClick={(e) => e.stopPropagation()}
       >
@@ -41,7 +60,7 @@ export default function ConfirmDialog({ dialog, onClose }) {
           </div>
         </div>
         <div className="mt-6 flex justify-end gap-2">
-          <button type="button" className="btn-ghost border border-stone-300 dark:border-stone-700" onClick={onClose}>
+          <button ref={cancelRef} type="button" className="btn-ghost border border-stone-300 dark:border-stone-700" onClick={onClose}>
             Cancel
           </button>
           <button
